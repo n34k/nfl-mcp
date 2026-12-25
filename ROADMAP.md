@@ -4,7 +4,7 @@
 
 **Equal goal:** Nick learns AWS and MCP by building those parts. Claude coaches: concept, skeleton, hints, review.
 
-**Status:** Phase 0 in progress. Started 2026-12-24.
+**Status:** Phase 1 data is loaded. Next: finish Phase 0 (restart, budget alert, SAM CLI), then Phase 2. Started 2026-12-24.
 
 ```
 EventBridge Scheduler (daily) -> Loader Lambda -> Neon Postgres
@@ -29,10 +29,10 @@ Tick steps as they finish. Record changes of approach in the decision log at the
 **You'll learn:** what the AWS CLI is, how a profile and temporary credentials work, what a region is.
 
 - [x] **Claude** Create the git repo, `.gitignore`, `CLAUDE.md` and this roadmap
-- [ ] **Nick** Install `uv` and the AWS CLI
-- [ ] **Nick** Log in with `aws login`
-- [ ] **Nick** Run the Agent Toolkit wizard
-- [ ] **Claude** Point the `aws-mcp` server at the `nfl-mcp` profile, then verify the toolkit
+- [x] **Nick** Install `uv` and the AWS CLI
+- [x] **Nick** Log in with `aws login`
+- [x] **Nick** Run the Agent Toolkit wizard
+- [x] **Claude** Point the `aws-mcp` server at the `nfl-mcp` profile, then verify the toolkit
 - [ ] **Nick** Restart Claude Code
 - [ ] **Claude** Check that the AWS plan includes every service we need
 - [ ] **Nick** Create a small AWS Budget alert
@@ -46,15 +46,15 @@ Tick steps as they finish. Record changes of approach in the decision log at the
 
 **You'll learn:** database roles, and why a daily load must be safe to run twice.
 
-- [ ] **Nick** Give Claude your Sleeper username
-- [ ] **Nick** Sign in to the Neon CLI
-- [ ] **Claude** Link the project, check its region, add Neon's agent skills
-- [ ] **Claude** Create the schema, plus loader and read-only roles
-- [ ] **Claude** Load nflverse: player and team weekly stats, games, snaps, injuries, rosters, depth charts, player IDs
-- [ ] **Claude** Load Sleeper: leagues, rosters, matchups, transactions, drafts
-- [ ] **Claude** Match Sleeper players to nflverse players and report any misses
-- [ ] **Claude** Calculate points with the league's own scoring rules
-- [ ] **Claude** Backfill 2022 to now
+- [x] **Nick** Give Claude your Sleeper username
+- [x] **Nick** Sign in to the Neon CLI
+- [x] **Claude** Link the project and check its region
+- [x] **Claude** Create the schema, plus loader and read-only roles
+- [x] **Claude** Load nflverse: player and team weekly stats, games, snaps, injuries, rosters, depth charts, player IDs
+- [x] **Claude** Load Sleeper: leagues, rosters, matchups, transactions, drafts
+- [x] **Claude** Match Sleeper players to nflverse players and report any misses
+- [x] **Claude** Calculate points with the league's own scoring rules
+- [x] **Claude** Backfill 2022 to now
 
 **Checkpoint:** why does the MCP server get a different database role from the loader?
 
@@ -152,3 +152,6 @@ Tick steps as they finish. Record changes of approach in the decision log at the
 | 2026-12-24 | Skip play-by-play in v1 | About 80 MB per season, and not needed for these questions |
 | 2026-12-24 | Public GitHub repo, with a secret scan before every commit | Shareable, while IDs and secrets stay out of git |
 | 2026-12-24 | Use only the link and skills parts of Neon's setup prompt | The rest is for Node apps; we only need Postgres |
+| 2026-12-24 | Team defenses are not scored from NFL stats | The current league has no defense slot; Sleeper's own points are stored for older leagues |
+| 2026-12-24 | Reject player ID matches when the names have nothing in common | The public ID lists contain a few wrong links |
+| 2026-12-24 | Skip Neon's agent skills | We only use plain Postgres, so they add little |
