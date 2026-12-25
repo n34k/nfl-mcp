@@ -1,0 +1,15 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "postgres-url-with-password"
+description = "Postgres connection string containing a password"
+regex = '''postgres(?:ql)?(?:\+\w+)?://[^\s:/@'"]+:([^\s@'"]+)@'''
+secretGroup = 1
+keywords = ["postgres"]
+
+[[rules]]
+id = "neon-password"
+description = "Neon database password"
+regex = '''\bnpg_[A-Za-z0-9]{8,}'''
+keywords = ["npg_"]

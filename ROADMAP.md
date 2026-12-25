@@ -1,0 +1,154 @@
+# Roadmap: NFL fantasy MCP
+
+**Goal:** ask Claude about my Sleeper league (who to start, who to pick up, who drafted best) and get answers from NFL stats that refresh daily.
+
+**Equal goal:** Nick learns AWS and MCP by building those parts. Claude coaches: concept, skeleton, hints, review.
+
+**Status:** Phase 0 in progress. Started 2026-12-24.
+
+```
+EventBridge Scheduler (daily) -> Loader Lambda -> Neon Postgres
+                                   ^ nflverse files, Sleeper API
+Claude -> API Gateway HTTP API -> MCP Lambda -> Neon (read-only) + live Sleeper
+   \-> Cognito login (issues the token the MCP Lambda checks)
+```
+
+| Setting | Value |
+|---|---|
+| Language | Python |
+| AWS region / CLI profile | `us-east-2` / `nfl-mcp` |
+| Neon branch | `production` (project IDs are in `CLAUDE.local.md`, not in git) |
+| Seasons | 2022 to now |
+
+Tick steps as they finish. Record changes of approach in the decision log at the bottom.
+
+---
+
+## Phase 0: Setup
+
+**You'll learn:** what the AWS CLI is, how a profile and temporary credentials work, what a region is.
+
+- [x] **Claude** Create the git repo, `.gitignore`, `CLAUDE.md` and this roadmap
+- [ ] **Nick** Install `uv` and the AWS CLI
+- [ ] **Nick** Log in with `aws login`
+- [ ] **Nick** Run the Agent Toolkit wizard
+- [ ] **Claude** Point the `aws-mcp` server at the `nfl-mcp` profile, then verify the toolkit
+- [ ] **Nick** Restart Claude Code
+- [ ] **Claude** Check that the AWS plan includes every service we need
+- [ ] **Nick** Create a small AWS Budget alert
+- [ ] **Nick** Install the SAM CLI
+
+**Checkpoint:** why does `aws login` give you credentials that expire, instead of a permanent key?
+
+**Done when:** `aws sts get-caller-identity --profile nfl-mcp` returns your identity, and the toolkit lists its skills.
+
+## Phase 1: Data in Neon
+
+**You'll learn:** database roles, and why a daily load must be safe to run twice.
+
+- [ ] **Nick** Give Claude your Sleeper username
+- [ ] **Nick** Sign in to the Neon CLI
+- [ ] **Claude** Link the project, check its region, add Neon's agent skills
+- [ ] **Claude** Create the schema, plus loader and read-only roles
+- [ ] **Claude** Load nflverse: player and team weekly stats, games, snaps, injuries, rosters, depth charts, player IDs
+- [ ] **Claude** Load Sleeper: leagues, rosters, matchups, transactions, drafts
+- [ ] **Claude** Match Sleeper players to nflverse players and report any misses
+- [ ] **Claude** Calculate points with the league's own scoring rules
+- [ ] **Claude** Backfill 2022 to now
+
+**Checkpoint:** why does the MCP server get a different database role from the loader?
+
+**Done when:** calculated points match Sleeper's for several past weeks, every rostered player is matched, loading twice changes nothing, and a truncated file is rejected.
+
+## Phase 2: MCP server on your Mac
+
+**You'll learn:** what an MCP tool is, how its description steers Claude, stdio versus HTTP.
+
+- [ ] **Claude** Build `get_league_overview` as a worked example
+- [ ] **Nick** `get_roster`
+- [ ] **Nick** `get_player_stats`
+- [ ] **Nick** `get_matchup`
+- [ ] **Nick** `find_free_agents`
+- [ ] **Nick** `compare_players`
+- [ ] **Nick** `grade_draft`
+- [ ] **Nick** `run_sql` (read-only role, 5-second timeout, row cap)
+- [ ] **Nick** Try each tool in MCP Inspector, then connect Claude Code
+
+**Checkpoint:** Claude never sees your code. What does it use to decide which tool to call?
+
+**Done when:** Claude Code answers "Who should I start this week?" with numbers that match Sleeper, and an `INSERT` through `run_sql` fails.
+
+## Phase 3: Your first Lambda, by hand
+
+**You'll learn:** function, event, IAM role, trigger, logs.
+
+- [ ] **Nick** Create a hello-world Lambda in the AWS console and invoke it
+- [ ] **Nick** Find its output in CloudWatch Logs
+- [ ] **Nick** Read its IAM role and explain what it allows
+- [ ] **Nick** Add a schedule and watch it fire
+- [ ] **Nick** Delete the function, schedule, role and logs
+
+**Checkpoint:** what is the difference between permission *to call* a Lambda and permission a Lambda *has*?
+
+**Done when:** you saw a scheduled run in the logs, and everything is cleaned up.
+
+## Phase 4: Daily refresh on AWS
+
+**You'll learn:** infrastructure as code, least-privilege permissions, storing secrets.
+
+- [ ] **Nick** Store the database URLs in SSM Parameter Store
+- [ ] **Nick** Define the loader Lambda in `template.yaml`
+- [ ] **Nick** `sam build`, `sam deploy`, invoke it, read the logs
+- [ ] **Nick** Schedule it for 8:30 AM New York time
+- [ ] **Nick** Add an alarm that emails you when it fails
+
+**Checkpoint:** what would go wrong if the database URL lived in `template.yaml`?
+
+**Done when:** the next morning, `load_runs` shows a successful scheduled run.
+
+## Phase 5: MCP server on AWS, with login
+
+**You'll learn:** API Gateway, OAuth, access tokens, how Claude discovers where to log in.
+
+- [ ] **Nick** Add the MCP Lambda and API; it rejects everyone at first
+- [ ] **Nick** Redeploy with the API's own URL as a parameter
+- [ ] **Nick** Set up Cognito: sign-up off, one user, MFA, app client for Claude
+- [ ] **Nick** Write the token check in `auth.py`
+- [ ] **Nick** Serve the metadata that tells Claude where to log in
+- [ ] **Claude** Write the bad-token tests
+
+**Known risk:** Cognito may not advertise a login feature (PKCE S256) that Claude expects. Backup: our server publishes that metadata itself.
+
+**Checkpoint:** a token has a valid signature. Why isn't that enough to let it in?
+
+**Done when:** missing, tampered, expired, wrong-type and wrong-audience tokens all get 401, and your login works.
+
+## Phase 6: Connect Claude
+
+**You'll learn:** the whole request path, end to end.
+
+- [ ] **Nick** Add the custom connector in claude.ai and log in
+- [ ] **Nick** Ask real league questions on web and phone
+- [ ] **Both** Improve tool descriptions where Claude picks the wrong tool
+- [ ] **Nick** Check the AWS bill after a few days
+
+**Checkpoint:** trace "Who should I start?" from your phone to Neon and back.
+
+**Done when:** start/sit, pickup and draft questions all get correct answers from your phone.
+
+---
+
+## Later ideas
+
+- Play-by-play data (red-zone usage and similar)
+- A projections source; nflverse has none, so advice rests on recent form, matchups, injuries and betting lines
+- Trade analysis
+
+## Decision log
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-24 | Build the MCP server locally before AWS | Usable during this season's fantasy playoffs |
+| 2026-12-24 | Skip play-by-play in v1 | About 80 MB per season, and not needed for these questions |
+| 2026-12-24 | Public GitHub repo, with a secret scan before every commit | Shareable, while IDs and secrets stay out of git |
+| 2026-12-24 | Use only the link and skills parts of Neon's setup prompt | The rest is for Node apps; we only need Postgres |
