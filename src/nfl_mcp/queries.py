@@ -17,6 +17,7 @@ from psycopg.rows import dict_row, tuple_row
 
 from .names import TEAM_CODES, normalize
 from .sleeper import Sleeper, roster_row
+from .weather import STADIUMS, bad_weather
 
 log = logging.getLogger("nfl_mcp.queries")
 
@@ -226,9 +227,32 @@ def _defense_ranks(conn, league: dict, week: int) -> dict[tuple, dict]:
     return {(r.pop("team"), r.pop("position")): r for r in rows}
 
 
-def _games(conn, season: int, week: int) -> dict[str, dict]:
-    """NFL team -> its game that week, seen from that team's side."""
-    games = {}
+def _weather(outdoor: dict[str, tuple[str, datetime]]) -> dict[str, dict]:
+    """Game ID -> what to add to an outdoor game: nothing unless the weather is bad or unknown.
+
+    outdoor: game ID -> (stadium_id, kickoff).
+    """
+    known = {game_id: g for game_id, g in outdoor.items() if g[0] in STADIUMS}
+    try:
+        forecasts = bad_weather(known)
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
+        log.warning("Forecast failed (%s)", type(error).__name__)
+        forecasts = {}
+    extra = {}
+    for game_id in outdoor:
+        if game_id not in forecasts:
+            extra[game_id] = {"weather_unavailable": True}
+        elif forecasts[game_id]:
+            extra[game_id] = {"weather": forecasts[game_id]}
+    return extra
+
+
+def _games(conn, season: int, week: int, teams: set[str]) -> dict[str, dict]:
+    """NFL team -> its game that week, seen from that team's side.
+
+    Weather is checked for `teams` only, in outdoor games that haven't started.
+    """
+    games, outdoor, sides = {}, {}, defaultdict(list)
     for g in conn.execute(
         "select * from games where season = %s and week = %s", (season, week)
     ).fetchall():
@@ -237,6 +261,11 @@ def _games(conn, season: int, week: int) -> dict[str, dict]:
             kickoff = datetime.fromisoformat(f"{g['gameday']}T{g['gametime']}").replace(
                 tzinfo=EASTERN
             )
+        playing = {g["home_team"], g["away_team"]} & teams
+        if playing and g["roof"] == "outdoors" and kickoff and kickoff > now():
+            # Overseas games can carry the home team's stadium_id, so don't trust it there.
+            stadium = None if g["location"] == "Neutral" else g["stadium_id"]
+            outdoor[g["game_id"]] = (stadium, kickoff)
         for side, other, sign in (("home", "away", 1), ("away", "home", -1)):
             # nflverse's spread_line is the points the home team is favored by.
             favored_by = None if g["spread_line"] is None else sign * g["spread_line"]
@@ -253,6 +282,10 @@ def _games(conn, season: int, week: int) -> dict[str, dict]:
                     else round((total + favored_by) / 2, 1)
                 ),
             }
+            sides[g["game_id"]].append(games[g[f"{side}_team"]])
+    for game_id, extra in _weather(outdoor).items():
+        for game in sides[game_id]:
+            game.update(extra)
     return games
 
 
@@ -309,7 +342,8 @@ def _player_facts(conn, league: dict, ids: list[str], week: int) -> dict[str, di
         },
     ).fetchall()
     current = league["is_current"]
-    games = _games(conn, league["season"], week) if current else {}
+    nfl_teams = {TEAM_CODES.get(r["team"], r["team"]) for r in rows}
+    games = _games(conn, league["season"], week, nfl_teams) if current else {}
     ranks = _defense_ranks(conn, league, week) if current else {}
     facts = {}
     for r in rows:

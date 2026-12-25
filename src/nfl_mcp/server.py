@@ -19,7 +19,10 @@ mcp = MCPServer(
     instructions=(
         "NFL stats and the user's Sleeper fantasy league. Points always use the league's own "
         "scoring rules. There are no projections: base advice on recent form, matchup, "
-        "injuries and betting lines, and say so."
+        "injuries and betting lines, and say so. An NFL game has `weather` only when bad weather "
+        "is forecast at an outdoor stadium: then weigh it, as wind hurts passing and kicking "
+        "most. `weather_unavailable` means it couldn't be checked, so say that. With neither, "
+        "leave weather out of the answer."
     ),
 )
 
@@ -94,7 +97,8 @@ def get_roster(team: Team = None, season: Season = None) -> dict[str, Any]:
     Each player comes with injury status, season and last-3-week averages, recent usage, and
     this week's NFL game: opponent, betting line, and how many points that opponent allows to
     the position (rank 1 allows the most, so it is the best matchup). A null player is an empty
-    lineup slot; a null game is a bye. Players whose game has started can't be moved.
+    lineup slot; a null game is a bye. Players whose game has started can't be moved. A game
+    has `weather` only if bad weather is forecast.
 
     Use this for "who should I start?", "who's on my bench?" or to see another team's players.
     For a past season it returns the final roster, without injuries or games.
@@ -157,7 +161,8 @@ def get_matchup(
 
     Use this for "am I winning?", "who do I play?" or past results. In the current week each
     player also has recent form, injury and NFL game details; `game.started` shows who has
-    already kicked off. Points of 0 before kickoff mean "not played yet".
+    already kicked off, and `game.weather` appears only if bad weather is forecast. Points of 0
+    before kickoff mean "not played yet".
     """
     try:
         return Matchup(**queries.matchup(team, week, season))
@@ -193,7 +198,8 @@ def compare_players(
     """Compare 2 to 6 named players side by side for this week.
 
     Use this for "X or Y?" questions. Returns form, usage, injury, this week's NFL game, the
-    last five scores, and which fantasy team has each player (null means a free agent). For
+    last five scores, and which fantasy team has each player (null means a free agent). A game
+    has `weather` only if bad weather is forecast. For
     the user's whole lineup use get_roster; for one player's full history, get_player_stats.
     """
     try:

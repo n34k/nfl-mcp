@@ -137,7 +137,8 @@ def fill(conn):
         [
             {"game_id": "a", "season": 2026, "week": 3, "game_type": "REG", "home_team": "LA",
              "away_team": "DAL", "gameday": "2026-09-27", "gametime": "13:00",
-             "spread_line": -4.0, "total_line": 44.0}
+             "spread_line": -4.0, "total_line": 44.0, "roof": "outdoors", "location": "Home",
+             "stadium_id": "CHI98"}
         ],
     )  # fmt: skip
     insert(
@@ -206,6 +207,7 @@ def live(database, monkeypatch):
     monkeypatch.setattr(queries, "connect", connect)
     monkeypatch.setattr(queries, "sleeper", lambda: Sleeper(httpx.MockTransport(answer)))
     monkeypatch.setattr(queries, "now", lambda: datetime(2026, 9, 27, 16, tzinfo=UTC))
+    monkeypatch.setattr(queries, "bad_weather", dict.fromkeys)  # good weather everywhere
     return answers
 
 
@@ -250,6 +252,41 @@ def test_roster_shows_empty_slots_and_game_from_the_teams_side(live):
     assert (game["opponent"], game["favored_by"], game["implied_team_points"]) == ("DAL", -4, 20)
     assert game["started"] is False  # 13:00 in New York is 17:00 UTC
     assert game["opponent_vs_position"] == {"points_allowed_per_game": 25.0, "rank": 1}
+
+
+def quarterbacks_game():
+    return queries.roster()["starters"][0]["player"]["game"]
+
+
+@needs_db
+def test_weather_shows_only_when_bad_or_unknown(live, monkeypatch):
+    assert not {"weather", "weather_unavailable"} & set(quarterbacks_game())
+
+    wind = {"concerns": ["wind"]}
+    monkeypatch.setattr(queries, "bad_weather", lambda games: dict.fromkeys(games, wind))
+    assert quarterbacks_game()["weather"] == wind
+
+    def fail(games):
+        raise httpx.ConnectError("down")
+
+    monkeypatch.setattr(queries, "bad_weather", fail)
+    assert quarterbacks_game()["weather_unavailable"] is True
+
+
+@needs_db
+@pytest.mark.parametrize(
+    "change",
+    ["roof = 'dome'", "roof = null", "gametime = '11:00'"],
+    ids=["dome", "null", "started"],
+)
+def test_no_forecast_for_indoor_or_started_games(live, database, monkeypatch, change):
+    asked = []
+    monkeypatch.setattr(queries, "bad_weather", lambda games: asked.extend(games) or {})
+    with database.transaction(force_rollback=True):
+        database.execute(f"update games set {change}")
+        game = quarterbacks_game()
+    assert asked == []
+    assert not {"weather", "weather_unavailable"} & set(game)
 
 
 @needs_db

@@ -161,3 +161,4 @@ Tick steps as they finish. Record changes of approach in the decision log at the
 | 2026-12-24 | Read current rosters and matchups live from Sleeper, with the database as backup | The database is only as fresh as the last load |
 | 2026-12-25 | Claude wrote the remaining Phase 2 tools after all | Nick had the idea of how tools work and asked for the rest |
 | 2026-12-25 | Draft grades compare a pick only with the next full round of picks | Nick pointed out that players already taken were never an option |
+| 2026-12-25 | Start/sit tools fetch Open-Meteo forecasts for outdoor games and return weather only when it is bad | Nick asked for it; good weather is noise. nflverse has no forecasts |
