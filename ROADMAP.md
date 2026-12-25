@@ -4,7 +4,7 @@
 
 **Equal goal:** Nick learns AWS and MCP by building those parts. Claude coaches: concept, skeleton, hints, review.
 
-**Status:** Phase 1 data is loaded. Next: finish Phase 0 (restart, budget alert, SAM CLI), then Phase 2. Started 2026-12-24.
+**Status:** Phase 2 is under way: all eight tools work. Next: Nick connects Claude Code and asks real questions. Before Phase 3, finish Phase 0 (budget alert, plan check). Started 2026-12-24.
 
 ```
 EventBridge Scheduler (daily) -> Loader Lambda -> Neon Postgres
@@ -33,10 +33,10 @@ Tick steps as they finish. Record changes of approach in the decision log at the
 - [x] **Nick** Log in with `aws login`
 - [x] **Nick** Run the Agent Toolkit wizard
 - [x] **Claude** Point the `aws-mcp` server at the `nfl-mcp` profile, then verify the toolkit
-- [ ] **Nick** Restart Claude Code
+- [x] **Nick** Restart Claude Code
 - [ ] **Claude** Check that the AWS plan includes every service we need
 - [ ] **Nick** Create a small AWS Budget alert
-- [ ] **Nick** Install the SAM CLI
+- [x] **Nick** Install the SAM CLI
 
 **Checkpoint:** why does `aws login` give you credentials that expire, instead of a permanent key?
 
@@ -64,14 +64,15 @@ Tick steps as they finish. Record changes of approach in the decision log at the
 
 **You'll learn:** what an MCP tool is, how its description steers Claude, stdio versus HTTP.
 
-- [ ] **Claude** Build `get_league_overview` as a worked example
-- [ ] **Nick** `get_roster`
-- [ ] **Nick** `get_player_stats`
-- [ ] **Nick** `get_matchup`
-- [ ] **Nick** `find_free_agents`
-- [ ] **Nick** `compare_players`
-- [ ] **Nick** `grade_draft`
-- [ ] **Nick** `run_sql` (read-only role, 5-second timeout, row cap)
+- [x] **Claude** Build `get_league_overview` as a worked example
+- [x] **Claude** Write and test the queries behind the other tools (`queries.py`)
+- [x] **Claude** `get_roster`
+- [x] **Claude** `get_player_stats`
+- [x] **Claude** `get_matchup`
+- [x] **Claude** `find_free_agents`
+- [x] **Claude** `compare_players`
+- [x] **Claude** `grade_draft`
+- [x] **Claude** `run_sql` (read-only role, 5-second timeout, row cap)
 - [ ] **Nick** Try each tool in MCP Inspector, then connect Claude Code
 
 **Checkpoint:** Claude never sees your code. What does it use to decide which tool to call?
@@ -155,3 +156,8 @@ Tick steps as they finish. Record changes of approach in the decision log at the
 | 2026-12-24 | Team defenses are not scored from NFL stats | The current league has no defense slot; Sleeper's own points are stored for older leagues |
 | 2026-12-24 | Reject player ID matches when the names have nothing in common | The public ID lists contain a few wrong links |
 | 2026-12-24 | Skip Neon's agent skills | We only use plain Postgres, so they add little |
+| 2026-12-24 | In Phase 2, Claude writes the SQL and Nick writes the MCP tools, including all of `run_sql` | Keeps Nick's time on MCP |
+| 2026-12-24 | Use v2 of the official `mcp` package | It is current; its `MCPServer` class was called `FastMCP` in v1 |
+| 2026-12-24 | Read current rosters and matchups live from Sleeper, with the database as backup | The database is only as fresh as the last load |
+| 2026-12-25 | Claude wrote the remaining Phase 2 tools after all | Nick had the idea of how tools work and asked for the rest |
+| 2026-12-25 | Draft grades compare a pick only with the next full round of picks | Nick pointed out that players already taken were never an option |

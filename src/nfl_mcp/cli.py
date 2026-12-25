@@ -1,4 +1,4 @@
-"""Command line: nfl-mcp migrate | roles | backfill | daily."""
+"""Command line: nfl-mcp migrate | roles | backfill | daily | serve."""
 
 import argparse
 import logging
@@ -10,8 +10,6 @@ from urllib.parse import urlsplit, urlunsplit
 
 import psycopg
 from psycopg import sql
-
-from .loader.run import run
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -65,7 +63,7 @@ def create_roles() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="nfl-mcp")
-    parser.add_argument("command", choices=["migrate", "roles", "backfill", "daily"])
+    parser.add_argument("command", choices=["migrate", "roles", "backfill", "daily", "serve"])
     command = parser.parse_args().command
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -73,7 +71,14 @@ def main() -> None:
         migrate()
     elif command == "roles":
         create_roles()
+    elif command == "serve":
+        from .server import mcp
+
+        mcp.run()  # stdio: stdout carries MCP messages, so never print() in the server
     else:
+        # Imported here so the MCP server doesn't load polars.
+        from .loader.run import run
+
         results = run(
             os.environ["LOADER_DATABASE_URL"],
             os.environ["SLEEPER_USERNAME"],

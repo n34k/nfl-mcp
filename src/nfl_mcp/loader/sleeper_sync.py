@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import psycopg
 from psycopg.types.json import Jsonb
 
-from ..sleeper import Sleeper
+from ..sleeper import Sleeper, roster_row
 from .db import SuspiciousLoad
 
 WEEKS = range(1, 19)
@@ -25,10 +25,6 @@ def _insert(conn: psycopg.Connection, table: str, rows: list[dict]) -> None:
 
 def _time(ms: int | None) -> datetime | None:
     return datetime.fromtimestamp(ms / 1000, UTC) if ms else None
-
-
-def _points(settings: dict, key: str) -> float:
-    return (settings.get(key) or 0) + (settings.get(f"{key}_decimal") or 0) / 100
 
 
 def _json(value) -> Jsonb | None:
@@ -129,21 +125,7 @@ def sync_league(conn: psycopg.Connection, api: Sleeper, league: dict, my_user_id
         _insert(
             conn,
             "league_rosters",
-            [
-                {
-                    "league_id": lid,
-                    "roster_id": r["roster_id"],
-                    "owner_id": r.get("owner_id"),
-                    **{k: arr(r.get(k)) for k in ("players", "starters", "reserve", "keepers")},
-                    **{k: r["settings"].get(k) or 0 for k in ("wins", "losses", "ties")},
-                    "points_for": _points(r["settings"], "fpts"),
-                    "points_against": _points(r["settings"], "fpts_against"),
-                    "max_points_for": _points(r["settings"], "ppts"),
-                    "waiver_position": r["settings"].get("waiver_position"),
-                    "waiver_budget_used": r["settings"].get("waiver_budget_used"),
-                }
-                for r in rosters
-            ],
+            [{"league_id": lid, **roster_row(r)} for r in rosters],
         )
         _insert(conn, "matchups", matchup_rows)
         _insert(conn, "matchup_players", player_rows)
