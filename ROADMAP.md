@@ -4,7 +4,7 @@
 
 **Equal goal:** Nick learns AWS and MCP by building those parts. Claude coaches: concept, skeleton, hints, review.
 
-**Status:** Phases 0 to 2 are done. Phase 3 was cut short after a practice Lambda. Phase 4: the loader runs on AWS on a daily schedule. Next: the failure alarm. Started 2026-12-24.
+**Status:** Phases 0 to 2 are done. Phase 3 was cut short after a practice Lambda. Phase 4: the loader runs on AWS on a daily schedule, with an email alarm; the first scheduled run is due 2026-12-27. Next: Phase 5. Started 2026-12-24.
 
 ```
 EventBridge Scheduler (daily) -> Loader Lambda -> Neon Postgres
@@ -101,7 +101,7 @@ Tick steps as they finish. Record changes of approach in the decision log at the
 - [x] **Both** Define the loader Lambda in `template.yaml`
 - [x] **Nick** `sam build`, `sam deploy`, invoke it, read the logs
 - [x] **Claude** Schedule it for 8:30 AM New York time
-- [ ] **Nick** Add an alarm that emails you when it fails
+- [x] **Claude** Add an alarm that emails you when it fails
 
 **Checkpoint:** what would go wrong if the database URL lived in `template.yaml`?
 
