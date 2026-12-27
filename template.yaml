@@ -22,6 +22,12 @@ Resources:
                       ParameterName: /nfl-mcp/loader-database-url
                 - SSMParameterWithSlashPrefixReadPolicy:
                       ParameterName: /nfl-mcp/sleeper-username
+            Events:
+                DailyLoad:
+                    Type: ScheduleV2
+                    Properties:
+                        ScheduleExpression: cron(30 8 * * ? *) # 8:30 AM every day
+                        ScheduleExpressionTimezone: America/New_York # follows daylight saving
         Metadata:
             BuildMethod: python-uv
             BuildProperties:
