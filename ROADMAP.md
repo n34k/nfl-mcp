@@ -4,7 +4,7 @@
 
 **Equal goal:** Nick learns AWS and MCP by building those parts. Claude coaches: concept, skeleton, hints, review.
 
-**Status:** Phase 2 is under way: all eight tools work. Next: Nick connects Claude Code and asks real questions. Before Phase 3, finish Phase 0 (budget alert, plan check). Started 2026-12-24.
+**Status:** Phases 0 to 2 are done. Phase 3 was cut short after a practice Lambda. Phase 4: the loader runs on AWS. Next: its schedule and failure alarm. Started 2026-12-24.
 
 ```
 EventBridge Scheduler (daily) -> Loader Lambda -> Neon Postgres
@@ -34,8 +34,8 @@ Tick steps as they finish. Record changes of approach in the decision log at the
 - [x] **Nick** Run the Agent Toolkit wizard
 - [x] **Claude** Point the `aws-mcp` server at the `nfl-mcp` profile, then verify the toolkit
 - [x] **Nick** Restart Claude Code
-- [ ] **Claude** Check that the AWS plan includes every service we need
-- [ ] **Nick** Create a small AWS Budget alert
+- [x] **Claude** Check that the AWS plan includes every service we need
+- [x] **Nick** Create a small AWS Budget alert
 - [x] **Nick** Install the SAM CLI
 
 **Checkpoint:** why does `aws login` give you credentials that expire, instead of a permanent key?
@@ -73,7 +73,7 @@ Tick steps as they finish. Record changes of approach in the decision log at the
 - [x] **Claude** `compare_players`
 - [x] **Claude** `grade_draft`
 - [x] **Claude** `run_sql` (read-only role, 5-second timeout, row cap)
-- [ ] **Nick** Try each tool in MCP Inspector, then connect Claude Code
+- [x] **Nick** Try each tool in MCP Inspector, then connect Claude Code
 
 **Checkpoint:** Claude never sees your code. What does it use to decide which tool to call?
 
@@ -83,7 +83,7 @@ Tick steps as they finish. Record changes of approach in the decision log at the
 
 **You'll learn:** function, event, IAM role, trigger, logs.
 
-- [ ] **Nick** Create a hello-world Lambda in the AWS console and invoke it
+- [x] **Nick** Create a hello-world Lambda in the AWS console and invoke it
 - [ ] **Nick** Find its output in CloudWatch Logs
 - [ ] **Nick** Read its IAM role and explain what it allows
 - [ ] **Nick** Add a schedule and watch it fire
@@ -97,9 +97,9 @@ Tick steps as they finish. Record changes of approach in the decision log at the
 
 **You'll learn:** infrastructure as code, least-privilege permissions, storing secrets.
 
-- [ ] **Nick** Store the database URLs in SSM Parameter Store
-- [ ] **Nick** Define the loader Lambda in `template.yaml`
-- [ ] **Nick** `sam build`, `sam deploy`, invoke it, read the logs
+- [x] **Nick** Store the loader's database URL in SSM Parameter Store (the read-only one follows in Phase 5)
+- [x] **Both** Define the loader Lambda in `template.yaml`
+- [x] **Nick** `sam build`, `sam deploy`, invoke it, read the logs
 - [ ] **Nick** Schedule it for 8:30 AM New York time
 - [ ] **Nick** Add an alarm that emails you when it fails
 
@@ -162,3 +162,5 @@ Tick steps as they finish. Record changes of approach in the decision log at the
 | 2026-12-25 | Claude wrote the remaining Phase 2 tools after all | Nick had the idea of how tools work and asked for the rest |
 | 2026-12-25 | Draft grades compare a pick only with the next full round of picks | Nick pointed out that players already taken were never an option |
 | 2026-12-25 | Start/sit tools fetch Open-Meteo forecasts for outdoor games and return weather only when it is bad | Nick asked for it; good weather is noise. nflverse has no forecasts |
+| 2026-12-26 | Cut Phase 3 short after the practice Lambda | Nick was ready for the real one; roles, logs and schedules are covered in Phase 4 |
+| 2026-12-26 | The loader reads its secrets from Parameter Store when it runs | The template and the Lambda settings then hold only parameter names |
